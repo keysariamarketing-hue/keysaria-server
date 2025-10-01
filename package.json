@@ -1,9 +1,10 @@
 {
-  "name": "keshariya",
+  "name": "kesariya",
   "version": "1.0.0",
   "description": "e-commerce",
   "main": "server.js",
   "scripts": {
+    "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "node --watch server.js",
     "build": "prisma generate && echo 'No actual build step for plain Node.js'",
