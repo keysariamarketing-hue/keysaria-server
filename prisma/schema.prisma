@@ -1,0 +1,588 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Role {
+  id        String   @id @unique @default(uuid())
+  name      String
+  rank      Int
+  roleId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users     User[]
+}
+
+model PermitedRoutes {
+  id        String   @id @unique @default(uuid())
+  routeName String
+  name      String?
+  link      String?
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id                   String           @id @unique @default(uuid())
+  fullName             String
+  gender               String
+  dob                  DateTime         @db.Date
+  phone                String
+  email                String           @unique
+  houseNo              String?
+  street               String?
+  landmark             String?
+  pincode              Int?
+  city                 String?
+  state                String?
+  password             String
+  refreshToken         String?
+  resetToken           String?          @unique
+  passwordResetExpires DateTime?
+  roleId               String
+  resetTokenExpiry     DateTime?        @default(now())
+  isVerifiedEmail      Boolean          @default(false)
+  isActive             Boolean          @default(true)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  PermitedRoutes       PermitedRoutes[]
+  role                 Role             @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  UserCoupon           UserCoupon[]
+}
+
+model Customer {
+  id               String             @id @unique @default(uuid())
+  fullName         String
+  gender           String?
+  dob              DateTime?          @db.Date
+  phone            String             @unique
+  email            String             @unique
+  address          String?
+  houseNo          String?
+  street           String?
+  landmark         String?
+  pincode          Int?
+  city             String?
+  state            String?
+  password         String
+  refreshToken     String?
+  resetToken       String?            @unique
+  resetTokenExpiry DateTime?          @default(now())
+  isActive         Boolean            @default(true)
+  isVerifiedEmail  Boolean            @default(false)
+  profileImage     String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  BillingAddresses BillingAddresses[]
+  mycart           MyCart[]
+  myorder          MyOrder[]
+  ReviewAndRating  ReviewAndRating[]
+  sandok           Sandok[]
+  sandokOrder      SandokOrder[]
+  ShippingAddress  ShippingAddress[]
+  Wishlist         Wishlist[]
+  payment          payment[]
+  NewOrder         NewOrder[]
+}
+
+// =================== Sandook ======================
+model Sandok {
+  id            String          @id @unique @default(uuid())
+  customerId    String?
+  status        OrderStatus     @default(INPROCESS)
+  isDelivered   Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  Customer      Customer?       @relation(fields: [customerId], references: [id])
+  sandokOrder   SandokOrder[]
+  sandokProduct SandokProduct[]
+}
+
+model SandokProduct {
+  id             String       @id @unique @default(uuid())
+  sandokId       String
+  productId      String
+  productStockId String
+  quantity       Int
+  isSold         Boolean      @default(false)
+  isReturned     Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  product        Product      @relation(fields: [productId], references: [id])
+  productStock   ProductStock @relation(fields: [productStockId], references: [id])
+  sandok         Sandok       @relation(fields: [sandokId], references: [id], onDelete: Cascade)
+}
+
+// add exchanged prod here
+model SandokOrder {
+  id String @id @unique @default(uuid())
+
+  transactionId String      @unique
+  status        OrderStatus @default(INPROCESS)
+
+  sandokId          String?
+  billingAdressesId String
+  shippingAddressId String
+
+  isCompleted        Boolean @default(false)
+  orderCancelRequest Boolean @default(false)
+
+  totalSoldItems     Int @default(0)
+  totalReturnedItems Int @default(0)
+
+  convenienceCharge       Float         @default(250)
+  isConvenienceChargePaid PaymentStatus @default(PENDING)
+  totalPaymentSoldItems   Float?
+
+  completionTime DateTime?
+  orderOn        DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now())
+
+  customerId            String?
+  timeSlotId            String?
+  timeSlotOrderRecordId String?
+  timeSlotDate          DateTime?
+
+  billingAdresses     BillingAddresses     @relation(fields: [billingAdressesId], references: [id])
+  customer            Customer?            @relation(fields: [customerId], references: [id])
+  sandok              Sandok?              @relation(fields: [sandokId], references: [id])
+  shippingAddress     ShippingAddress      @relation(fields: [shippingAddressId], references: [id])
+  TimeSlot            TimeSlot?            @relation(fields: [timeSlotId], references: [id])
+  timeSlotOrderRecord TimeSlotOrderRecord? @relation(fields: [timeSlotOrderRecordId], references: [id])
+}
+
+model TimeSlot {
+  id String @id @unique @default(uuid())
+
+  slotName      String
+  timeSlotDate  DateTime?
+  maxOrders     Int
+  currentOrders Int       @default(0)
+  isAvailable   Boolean   @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  timeSlotOrderRecordId String?
+  sandokOrders          SandokOrder[]
+  TimeSlotOrderRecord   TimeSlotOrderRecord? @relation(fields: [timeSlotOrderRecordId], references: [id])
+}
+
+model TimeSlotOrderRecord {
+  id            String        @id @unique @default(uuid())
+  slotName      String
+  timeSlotDate  DateTime?
+  maxOrders     Int
+  currentOrders Int           @default(0)
+  isAvailable   Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  sandokOrders  SandokOrder[]
+  timeSlot      TimeSlot[]
+}
+
+// ======================= BANNER =========================
+model BannerImage {
+  id           String   @id @unique @default(uuid())
+  image        String
+  mobilebanner String
+  isActive     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Categories {
+  id         String       @id @unique @default(uuid())
+  catName    String
+  image      String
+  isActive   Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  collection Collection[]
+  product    Product[]
+}
+
+model Collection {
+  id             String     @id @unique @default(uuid())
+  collectionName String
+  image          String
+  isActive       Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  categoriesId   String
+  category       Categories @relation(fields: [categoriesId], references: [id])
+  product        Product[]
+}
+
+model Product {
+  id           String @id @unique @default(uuid())
+  productTitle String @unique
+  description  String
+
+  // price
+  price              Int
+  afterDiscountPrice Float?
+  discountPercent    Float?
+  discountPrice      Float?
+  couponPrice        Float?
+
+  // attributes
+  styleCode String
+  sku       String
+  bottom    String?
+  comment   String
+  dupatta   String?
+  size      String
+  theme     String
+  top       String?
+  washcare  String?
+  length    String?
+  blouse    String?
+  type      String  @default("Unstitched")
+
+  // booleans
+  isActive        Boolean @default(true)
+  isbannerImage   Boolean @default(false)
+  featuredProduct Boolean @default(false)
+  isBestSeller    Boolean @default(false)
+  isDailyWear     Boolean @default(false)
+  isFestiveWear   Boolean @default(false)
+  isOccasionWear  Boolean @default(false)
+
+  // images
+  thumbnail   String
+  bannerImage String?
+  sizeChart   String?
+
+  // refs
+  sandokId     String?
+  categoriesId String
+  tagId        String?
+  collectionId String
+  productImage String[]
+
+  // timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  MyCart          MyCart[]
+  MyOrder         MyOrder[]
+  categories      Categories        @relation(fields: [categoriesId], references: [id], onDelete: Cascade)
+  collection      Collection        @relation(fields: [collectionId], references: [id])
+  Tag             Tag?              @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  ProductStock    ProductStock[]
+  reviewAndRating ReviewAndRating[]
+  sandokProduct   SandokProduct[]
+  Wishlist        Wishlist[]
+  NewOrderitem    NewOrderitem[]
+}
+
+model ProductStock {
+  id        String @id @unique @default(uuid())
+  productId String
+
+  size     String
+  color    String
+  quantity Int
+
+  // own images
+  variantImages String[]
+
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  MyCart        MyCart[]
+  MyOrder       MyOrder[]
+  product       Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sandokProduct SandokProduct[]
+  NewOrderitem  NewOrderitem[]
+}
+
+model BillingAddresses {
+  id          String        @id @unique @default(uuid())
+  fullName    String
+  email       String?
+  phone       String
+  houseNo     String?
+  street      String?
+  landmark    String?
+  address     String?
+  pincode     String
+  city        String
+  state       String
+  type        String?
+  customerId  String
+  createdAt   DateTime      @default(now())
+  updatedOn   DateTime      @updatedAt
+  customer    Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  MyOrder     MyOrder[]
+  SandokOrder SandokOrder[]
+  NewOrder    NewOrder[]
+}
+
+model ShippingAddress {
+  id          String        @id @unique @default(uuid())
+  fullName    String
+  email       String?
+  phone       String
+  houseNo     String?
+  street      String?
+  address     String
+  landmark    String?
+  pincode     String
+  city        String
+  state       String
+  type        String?
+  customerId  String
+  createdAt   DateTime      @default(now())
+  updatedOn   DateTime      @updatedAt
+  MyOrder     MyOrder[]
+  SandokOrder SandokOrder[]
+  customer    Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  NewOrder    NewOrder[]
+}
+
+model Wishlist {
+  id         String   @id @unique @default(uuid())
+  customerId String
+  productId  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  userId     String?
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model MyCart {
+  id             String       @id @unique @default(uuid())
+  quantity       Int          @default(0)
+  customerId     String
+  productId      String
+  productStockId String
+  addedAt        DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product        Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productStock   ProductStock @relation(fields: [productStockId], references: [id], onDelete: Cascade)
+}
+
+model payment {
+  id               String    @id @unique @default(uuid())
+  paymentId        String    @unique
+  orderId          String
+  signature        String
+  paymentStatus    Boolean   @default(false)
+  paymentAmount    Float?
+  paymentMethod    String?
+  paymentDate      DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  email            String?
+  contact          String?
+  token_id         String?
+  fee              Float?
+  tax              Float?
+  rrn              String?
+  upiTransactionId String?
+  customerId       String?
+  Customer         Customer? @relation(fields: [customerId], references: [id])
+}
+
+model Coupon {
+  id                String  @id @unique @default(uuid())
+  couponCode        String  @unique
+  couponTitle       String
+  discountAmount    Int?
+  discountInPercent Float?
+  isActive          Boolean @default(true)
+  rank              Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  usageCount Int  @default(0)
+  usageLimit Int?
+
+  minOrderValue   Int?
+  minQuantity     Int? // For quantity-based coupon
+  discountPerUnit Int? // For quantity-based discount per unit
+
+  isPrepaidOnly Boolean @default(false) // For prepaid coupons
+
+  applicableUsers UserCoupon[]
+  NewOrder        NewOrder[]
+}
+
+model UserCoupon {
+  id       String   @id @default(uuid())
+  userId   String
+  couponId String
+  usedAt   DateTime @default(now())
+  coupon   Coupon   @relation(fields: [couponId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+}
+
+model ReviewAndRating {
+  id         String   @id @unique @default(uuid())
+  rating     Int
+  comment    String?
+  productId  String
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model NewOrder {
+  id            String @id @unique @default(uuid())
+  transactionId String
+
+  // status
+  orderStatus   OrderStatus   @default(INPROCESS)
+  paymentStatus PaymentStatus @default(PENDING)
+  modeOfPayment ModeOfPayment @default(PREPAID)
+
+  // details
+  customerId String
+  subTotal   Int
+  finalTotal Int
+  orderItems NewOrderitem[]
+
+  // coupons
+  couponApplied Coupon? @relation(fields: [couponId], references: [id])
+
+  // Shiprocket
+  shipRocketOrderId    String?
+  shipRocketShipmentId String?
+  shipRocketTrackId    String?
+  shipRocketCourierId  String?
+  shipRocketAWBId      String?
+
+  // addresses
+  billingAddressId  String
+  shippingAddressId String
+
+  // timestamps
+  orderOn   DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedOn DateTime @updatedAt
+
+  // refs
+  billingAddress  BillingAddresses @relation(fields: [billingAddressId], references: [id], onDelete: Cascade)
+  customer        Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  shippingAddress ShippingAddress  @relation(fields: [shippingAddressId], references: [id], onDelete: Cascade)
+  couponId        String?
+}
+
+model NewOrderitem {
+  id String @id @unique @default(uuid())
+
+  // order ref
+  newOrder   NewOrder? @relation(fields: [newOrderId], references: [id])
+  newOrderId String?
+
+  // details
+  productStockId  String
+  productId       String
+  productQuantity Int
+
+  // refs
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productStock ProductStock @relation(fields: [productStockId], references: [id], onDelete: Cascade)
+
+  // exchanges
+  askedForExchange          Boolean  @default(false)
+  isProductExchanged        Boolean  @default(false)
+  productExchangeReason     String?
+  productExchangeDesc       String?
+  productExchangeAttachment String[]
+
+  // timestamps
+  createdAt DateTime @default(now())
+  updatedOn DateTime @updatedAt
+}
+
+// ========== DEPRECATED ===============
+model MyOrder {
+  id            String @id @unique @default(uuid())
+  transactionId String
+
+  status        OrderStatus   @default(INPROCESS)
+  paymentStatus PaymentStatus @default(PENDING)
+
+  // details
+  productStockId  String
+  productQuantity Int
+  customerId      String
+  productId       String
+  subTotal        Int
+
+  // cancel/return booleans
+  orderCancelRequest Boolean @default(false)
+  orderReturnRequest Boolean @default(false)
+  orderReturnConfirm Boolean @default(false)
+
+  // return
+  orderReturnReason     String?
+  orderReturnDesc       String?
+  orderReturnAttachment String?
+
+  // Shiprocket
+  shipRocketOrderId    String?
+  shipRocketShipmentId String?
+  shipRocketTrackId    String?
+  shipRocketCourierId  String?
+  shipRocketAWBId      String?
+
+  // addresses
+  billingAddressId  String
+  shippingAddressId String
+
+  // timestamps
+  orderOn   DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedOn DateTime @updatedAt
+
+  billingAddress  BillingAddresses @relation(fields: [billingAddressId], references: [id], onDelete: Cascade)
+  customer        Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  productList     Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productStock    ProductStock     @relation(fields: [productStockId], references: [id], onDelete: Cascade)
+  shippingAddress ShippingAddress  @relation(fields: [shippingAddressId], references: [id], onDelete: Cascade)
+}
+
+model Tag {
+  id        String    @id @unique @default(uuid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
+  products  Product[]
+}
+
+enum ModeOfPayment {
+  COD
+  PREPAID
+}
+
+enum OrderStatus {
+  INPROCESS
+  ORDER_CONFIRM
+  READY_TO_SHIP
+  SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  EXCHANGE_REQUESTED
+  EXCHANGED
+}
+
+enum PaymentStatus {
+  PENDING
+  DONE
+  FAILED
+}
