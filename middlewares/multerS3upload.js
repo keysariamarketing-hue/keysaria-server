@@ -43,7 +43,9 @@ const uploadFiles = async (req, res, next) => {
       }
 
       if (!req.files) {
-        return res.status(400).json({ error: "No files uploaded" });
+        // If no files uploaded, continue to next middleware
+        req.body.fileUrls = [];
+        return next();
       }
 
       console.log("Uploaded Files: ", req.files);

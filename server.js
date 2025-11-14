@@ -25,12 +25,11 @@ app.use(cookieParser());
 const uploadFileDir = process.env.UPLOAD_FILE_DIR;
 app.use('/uploads', express.static(uploadFileDir));
 
-// cors
-corsOptions = {
-  origin: allowedOrigins,
-  credentials: true,
-};
-app.use(cors(corsOptions));
+// cors - allow all origins
+app.use(cors({
+  origin: true, // Allow all origins
+  credentials: true
+}));
 
 // Routes
 app.get('/', (req, res) => {

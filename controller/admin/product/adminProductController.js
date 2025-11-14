@@ -93,7 +93,7 @@ const createNewProduct = async (req, res) => {
           bannerImage: bannerImage,
           sizeChart: sizeChart,
           productImage: productImage,
-          thumbnail: productImage[0],
+          thumbnail: productImage.length > 0 ? productImage[0] : "",
           categoriesId: categoriesId,
           collectionId: collectionId,
         },
