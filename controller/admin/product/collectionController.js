@@ -47,10 +47,10 @@ const createCollection = async (req, res) => {
 
 // Retrieve a single collection by ID
 const getCollectionById = async (req, res) => {
-    const { collectionId } = req.params;
+    const { id } = req.params;
     try {
         const collection = await prisma.collection.findUnique({
-            where: { id: collectionId },
+            where: { id: id },
             include: {
                 category: true, // Include related category
             },
@@ -327,13 +327,13 @@ const getProductsFromCollection = async (req, res) => {
 
 // Update a collection
 const updateCollection = async (req, res) => {
-    const { collectionId } = req.params;
+    const { id } = req.params;
     const { collectionName, categoriesId, isActive } = req.body;
 
     try {
         // Check if the collection exists
         const existingCollection = await prisma.collection.findUnique({
-            where: { id: collectionId },
+            where: { id: id },
         });
 
         if (!existingCollection) {
@@ -351,17 +351,14 @@ const updateCollection = async (req, res) => {
         }
 
         // Handle image upload if provided
-        let image = '';
-        if (req.body.fileUrls) { // Assuming image URL is provided; adjust based on your upload strategy
-            if (file.fieldname === 'image') {
-                // Matching the field name
-                image = file.location;
-            }
+        let image = existingCollection.image;
+        if (req.body.fileUrls && Array.isArray(req.body.fileUrls) && req.body.fileUrls.length > 0) {
+            image = req.body.fileUrls[0].location;
         }
 
         // Update the collection
         const updatedCollection = await prisma.collection.update({
-            where: { id: collectionId },
+            where: { id: id },
             data: {
                 collectionName: collectionName || existingCollection.collectionName,
                 categoriesId: categoriesId || existingCollection.categoriesId,
@@ -382,12 +379,12 @@ const updateCollection = async (req, res) => {
 
 // Delete a collection
 const deleteCollection = async (req, res) => {
-    const { collectionId } = req.params;
+    const { id } = req.params;
 
     try {
         // Check if the collection exists
         const existingCollection = await prisma.collection.findUnique({
-            where: { id: collectionId },
+            where: { id: id },
         });
 
         if (!existingCollection) {
@@ -396,7 +393,7 @@ const deleteCollection = async (req, res) => {
 
         // Optionally, check if there are products associated with this collection
         const associatedProducts = await prisma.product.findMany({
-            where: { collectionId: collectionId },
+            where: { collectionId: id },
         });
 
         if (associatedProducts.length > 0) {
@@ -407,7 +404,7 @@ const deleteCollection = async (req, res) => {
 
         // Delete the collection
         await prisma.collection.delete({
-            where: { id: collectionId },
+            where: { id: id },
         });
 
         res.status(200).json({ message: 'Collection deleted successfully!' });
@@ -419,12 +416,12 @@ const deleteCollection = async (req, res) => {
 
 // Deactivate or Activate a collection
 const toggleCollectionActivation = async (req, res) => {
-    const { collectionId } = req.params;
+    const { id } = req.params;
 
     try {
         // Find the collection
         const collection = await prisma.collection.findUnique({
-            where: { id: collectionId },
+            where: { id: id },
         });
 
         if (!collection) {
@@ -433,7 +430,7 @@ const toggleCollectionActivation = async (req, res) => {
 
         // Toggle the isActive status
         const updatedCollection = await prisma.collection.update({
-            where: { id: collectionId },
+            where: { id: id },
             data: {
                 isActive: !collection.isActive,
             },

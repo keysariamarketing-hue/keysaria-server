@@ -6,13 +6,35 @@ async function checkTables() {
   try {
     console.log('Checking if all tables exist in the database...');
     
-    // List of all tables from Prisma schema
+    // List of all tables from Prisma schema (matching schema.prisma exactly)
     const tables = [
-      'Role', 'PermitedRoutes', 'User', 'Customer', 'Sandok', 'SandokProduct',
-      'SandokOrder', 'TimeSlot', 'TimeSlotOrderRecord', 'BannerImage', 'Categories',
-      'Collection', 'Product', 'ProductStock', 'BillingAddresses', 'ShippingAddress',
-      'Wishlist', 'MyCart', 'payment', 'Coupon', 'NewOrder', 'NewOrderitem',
-      'MyOrder', 'Tag', '_prisma_migrations'
+      'Role',
+      'PermitedRoutes',
+      'User',
+      'Customer',
+      'Sandok',
+      'SandokProduct',
+      'SandokOrder',
+      'TimeSlot',
+      'TimeSlotOrderRecord',
+      'BannerImage',
+      'Categories',
+      'Collection',
+      'Product',
+      'ProductStock',
+      'BillingAddresses',
+      'ShippingAddress',
+      'Wishlist',
+      'MyCart',
+      'payment',
+      'Coupon',
+      'UserCoupon',
+      'ReviewAndRating',
+      'NewOrder',
+      'NewOrderitem',
+      'MyOrder',
+      'Tag',
+      '_prisma_migrations'
     ];
     
     let allTablesExist = true;
